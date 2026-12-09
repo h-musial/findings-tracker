@@ -1,0 +1,6 @@
+@FindingsTracker.Api_HostAddress = http://localhost:5089
+
+GET {{FindingsTracker.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
