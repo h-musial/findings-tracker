@@ -1,6 +1,6 @@
 # findings-tracker
 
-A web API for importing, triaging and tracking security findings, starting with reports from my scanner, GoScan.
+A web API for importing, triaging and tracking security findings, starting with reports from my scanner, [GoScan](https://github.com/h-musial/goscan).
 
 Status: early development. The API stores findings in PostgreSQL. Tests, authentication and an Angular frontend are planned.
 
