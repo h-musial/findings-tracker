@@ -1,41 +1,70 @@
+using FindingsTracker.Api.Data;
+using FindingsTracker.Api.Dtos;
 using FindingsTracker.Api.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FindingsTracker.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class FindingsController : ControllerBase
+public class FindingsController(AppDbContext db) : ControllerBase
 {
-    // temporary storage, will be replaced by a DB
-    private static readonly List<Finding> _findings = new();
-    private static int _nextId = 1;
-
     [HttpGet]
-    public ActionResult<List<Finding>> GetAll()
+    public async Task<ActionResult<List<FindingResponse>>> GetAll()
     {
-        return Ok(_findings);
+        var findings = await db.Findings
+            .AsNoTracking()
+            .OrderByDescending(f => f.CreatedAt)
+            .ToListAsync();
+
+        return Ok(findings.Select(FindingResponse.From).ToList());
     }
 
     [HttpGet("{id:int}")]
-    public ActionResult<Finding> GetById(int id)
+    public async Task<ActionResult<FindingResponse>> GetById(int id)
     {
-        var finding = _findings.FirstOrDefault(f => f.Id == id);
+        var finding = await db.Findings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(f => f.Id == id);
+
         if (finding is null)
         {
             return NotFound();
         }
 
-        return Ok(finding);
+        return Ok(FindingResponse.From(finding));
     }
 
     [HttpPost]
-    public ActionResult<Finding> Create(Finding finding)
+    public async Task<ActionResult<FindingResponse>> Create(CreateFindingRequest request)
     {
-        finding.Id = _nextId++;
-        finding.CreatedAt = DateTime.UtcNow;
-        _findings.Add(finding);
+        var finding = new Finding
+        {
+            Title = request.Title,
+            Target = request.Target,
+            Severity = request.Severity
+        };
 
-        return CreatedAtAction(nameof(GetById), new { id = finding.Id }, finding);
+        db.Findings.Add(finding);
+        await db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = finding.Id }, FindingResponse.From(finding));
+    }
+
+    [HttpPatch("{id:int}/status")]
+    public async Task<IActionResult> UpdateStatus(int id, UpdateStatusRequest request)
+    {
+        var finding = await db.Findings.FirstOrDefaultAsync(f => f.Id == id);
+
+        if (finding is null)
+        {
+            return NotFound();
+        }
+
+        finding.Status = request.Status;
+        await db.SaveChangesAsync();
+
+        return NoContent();
     }
 }
